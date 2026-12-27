@@ -50,8 +50,13 @@ else:
 url = "https://newsapi.org/v2/everything"
 
 # Request parameters
+
+if category == "general":
+    query = "India"
+else:
+    query = f"India AND {category}"
 params = {
-    "q": "India AND {category}",
+    "q": query,
     "language": "en",
     "sortBy": "publishedAt",
     "pageSize": 10,
@@ -59,13 +64,42 @@ params = {
 }
 
 # Send GET request
-response = requests.get(url, params=params)
+try:
+    response = requests.get(url, params=params, timeout=10)
+except requests.exceptions.ConnectionError:
+    print("Error: Please check your internet connection.")
+    exit()
+except requests.exceptions.Timeout:
+    print("Error: The request timed out. Please try again.")
+    exit()
 
 # Display response status
-print("Status Code:", response.status_code)
+print("\nStatus Code:", response.status_code)
 
 # Convert response into Python dictionary
-data = response.json()
+try:
+    data = response.json()
+except requests.exceptions.JSONDecodeError:
+    print("Error: Unable to read the server response.")
+    exit()
+
+# Handle HTTP errors
+if response.status_code != 200:
+    print("\nSomething went wrong!")
+
+    if response.status_code == 401:
+        print("Invalid API key. Please check your .env file.")
+
+    elif response.status_code == 429:
+        print("API request limit exceeded. Try again later.")
+
+    elif response.status_code == 400:
+        print("Invalid request. Please check your search parameters.")
+
+    else:
+        print("Error:", response.status_code)
+        print("Message:", data.get("message", "Unknown error"))
+    exit()
 
 # Extract articles
 articles = data.get("articles", [])
