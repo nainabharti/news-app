@@ -13,12 +13,45 @@ if not api_key:
     print("API key not found. Please check your .env file.")
     exit()
 
+# Display news categories
+print("\n================================")
+print("           INDIAN NEWS APP")
+print("=================================")
+
+print("\nChoose your news category:")
+print("1. Technology")
+print("2. Business")
+print("3. Sports")
+print("4. Health")
+print("5. Entertainment")
+print("6. General")
+
+# Get user choice
+choice = input("\nEnter your choice (1-6):")
+
+# Identify selected category
+if choice == "1":
+    category = "technology"
+elif choice == "2":
+    category = "business"
+elif choice == "3":
+    category = "sports"
+elif choice == "4":
+    category = "health"
+elif choice == "5":
+    category = "entertainment"
+elif choice == "6":
+    category = "general"
+else:
+    print("Invalid choice! Please select between 1 and 6.")
+    exit()
+
 # News API endpoint
 url = "https://newsapi.org/v2/everything"
 
 # Request parameters
 params = {
-    "q": "India",
+    "q": "India AND {category}",
     "language": "en",
     "sortBy": "publishedAt",
     "pageSize": 10,
@@ -36,13 +69,15 @@ data = response.json()
 
 # Extract articles
 articles = data.get("articles", [])
+
+# Display API information
 print("API Status:", data.get("status"))
 print("Total Results:", data.get("totalResults"))
 print("Articles Received:", len(articles))
 
 # Display news heading
 print("\n====================================")
-print("          LATEST NEWS - INDIA")
+print("          LATEST {category.upper()} NEWS - INDIA")
 print("====================================")
 
 # Iterate through articles
