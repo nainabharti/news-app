@@ -1,8 +1,11 @@
 import requests
 import os
 import math
+import webbrowser
+
 from dotenv import load_dotenv
 from datetime import datetime, timezone, timedelta
+
 
 # Load API key
 load_dotenv()
@@ -191,6 +194,40 @@ while True:
         print(f"Description: {description}")
         print(f"URL: {news_url}")
         print("--------------------------------------------")
+
+    # Open article feature
+    print("\n========== OPEN ARTICLE ==========")
+
+    try:
+        article_number = int(
+            input("Enter article number to open (0 to skip): ")
+        )
+
+    except ValueError:
+        print("Please enter a valid number.")
+        article_number = -1
+
+    if article_number == 0:
+        print("Skipping article opening.")
+
+    elif article_number < 0:
+        if article_number != -1:
+            print("Article number must be positive.")
+
+    elif article_number > len(articles):
+        print("Invalid article number.")
+
+    else:
+        selected_article = articles[article_number - 1]
+
+        selected_url = selected_article.get("url")
+
+        if selected_url:
+            print(f"Opening article {article_number} in your browser...")
+            webbrowser.open(selected_url)
+
+        else:
+            print("Article URL is not available.")
 
     # Navigation menu
     print("\n========== PAGE NAVIGATION ==========")
