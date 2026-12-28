@@ -47,15 +47,23 @@ else:
     print("Invalid choice! Please select between 1 and 6.")
     exit()
 
+# Get keyword from the user
+keyword = input("\nEnter a keyword to search: ").strip()
+
+# Validate keyword
+if not keyword:
+    print("Error: Keyword cannot be empty!")
+    exit()
+
 # News API endpoint
 url = "https://newsapi.org/v2/everything"
 
 # Request parameters
 
 if category == "general":
-    query = "India"
+    query = f'India AND "{keyword}"'
 else:
-    query = f"India AND {category}"
+    query = f'India AND {category} AND "{keyword}"'
 params = {
     "q": query,
     "language": "en",
@@ -149,3 +157,6 @@ for index, article in enumerate(articles, start=1):
     print(f"Published At: {formatted_date}")
     print(f"URL: {news_url}")
     print("------------------------------------")
+
+    # Display entered keyword
+    print("\nYour search keyword:", keyword)
