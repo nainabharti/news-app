@@ -55,20 +55,33 @@ if not keyword:
     print("Error: Keyword cannot be empty!")
     exit()
 
-# News API endpoint
-url = "https://newsapi.org/v2/everything"
-
 # Request parameters
 
 if category == "general":
     query = f'India AND "{keyword}"'
 else:
     query = f'India AND {category} AND "{keyword}"'
+
+# Page number input and validation
+try:
+    page_number = int(input("\nEnter page number: "))
+except ValueError:
+    print("Error: Please enter a valid number.")
+    exit()
+
+if page_number <= 0:
+    print("Error: Page number must be greater than 0.")
+    exit()
+
+# News API endpoint
+url = "https://newsapi.org/v2/everything"
+
 params = {
     "q": query,
     "language": "en",
     "sortBy": "publishedAt",
     "pageSize": 10,
+    "page": page_number,
     "apiKey": api_key
 }
 
@@ -117,6 +130,11 @@ articles = data.get("articles", [])
 print("API Status:", data.get("status"))
 print("Total Results:", data.get("totalResults"))
 print("Articles Received:", len(articles))
+
+# Check whether articles are available
+if not articles:
+    print("\nNo news articles found for this category.")
+    exit()
 
 # Display news heading
 print("\n====================================")
