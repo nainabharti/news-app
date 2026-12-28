@@ -1,25 +1,21 @@
 import requests
 import os
+import math
 from dotenv import load_dotenv
 from datetime import datetime, timezone, timedelta
 
-# Load environment variables
+# Load API key
 load_dotenv()
 
-# Get API key
 api_key = os.getenv("NEWS_API_KEY")
 
-# Check API key
 if not api_key:
     print("API key not found. Please check your .env file.")
     exit()
 
-# Display news categories
-print("\n================================")
-print("           INDIAN NEWS APP")
-print("=================================")
 
-print("\nChoose your news category:")
+# News categories
+print("\n========== NEWS APP ==========")
 print("1. Technology")
 print("2. Business")
 print("3. Sports")
@@ -27,10 +23,8 @@ print("4. Health")
 print("5. Entertainment")
 print("6. General")
 
-# Get user choice
-choice = input("\nEnter your choice (1-6):")
+choice = input("\nChoose a news category (1-6): ")
 
-# Identify selected category
 if choice == "1":
     category = "technology"
 elif choice == "2":
@@ -44,26 +38,28 @@ elif choice == "5":
 elif choice == "6":
     category = "general"
 else:
-    print("Invalid choice! Please select between 1 and 6.")
+    print("Invalid choice. Please select between 1 and 6.")
     exit()
 
-# Get keyword from the user
+
+# Keyword input
 keyword = input("\nEnter a keyword to search: ").strip()
 
-# Validate keyword
 if not keyword:
     print("Error: Keyword cannot be empty!")
     exit()
 
-# Request parameters
+
+# Create search query
 if category == "general":
     query = f'India AND "{keyword}"'
 else:
     query = f'India AND {category} AND "{keyword}"'
 
-# Page number input and validation
+
+# Initial page number input
 try:
-    page_number = int(input("\nEnter page number: "))
+    page_number = int(input("\nEnter starting page number: "))
 except ValueError:
     print("Error: Please enter a valid number.")
     exit()
@@ -72,48 +68,57 @@ if page_number <= 0:
     print("Error: Page number must be greater than 0.")
     exit()
 
-# News API endpoint
+
+# API URL
 url = "https://newsapi.org/v2/everything"
+
+# Page size
+page_size = 10
 
 # IST timezone
 ist = timezone(timedelta(hours=5, minutes=30))
+
 
 # Interactive pagination loop
 while True:
 
     print(f"\nFetching Page {page_number}...")
 
+    # API request parameters
     params = {
         "q": query,
         "language": "en",
         "sortBy": "publishedAt",
-        "pageSize": 10,
+        "pageSize": page_size,
         "page": page_number,
         "apiKey": api_key
     }
 
-# Send GET request
+    # Send API request
     try:
         response = requests.get(url, params=params, timeout=10)
+
     except requests.exceptions.ConnectionError:
         print("Error: Please check your internet connection.")
         break
+
     except requests.exceptions.Timeout:
         print("Error: The request timed out. Please try again.")
         break
 
-    # Display response status
+    # Check response status
     print("\nStatus Code:", response.status_code)
 
-    # Convert response into Python dictionary
     try:
         data = response.json()
+
     except requests.exceptions.JSONDecodeError:
         print("Error: Unable to read the server response.")
         break
 
-    # Handle HTTP errors
+    # Handle API errors
     if response.status_code != 200:
+
         print("\nSomething went wrong!")
 
         if response.status_code == 401:
@@ -128,43 +133,48 @@ while True:
         else:
             print("Error:", response.status_code)
             print("Message:", data.get("message", "Unknown error"))
+
         break
 
-    # Extract articles
+    # Extract articles and total results
     articles = data.get("articles", [])
+    total_results = data.get("totalResults", 0)
 
-    # Display API information
+    # Calculate total pages
+    total_pages = math.ceil(total_results / page_size)
+
     print("API Status:", data.get("status"))
-    print("Total Results:", data.get("totalResults"))
+    print("Total Results:", total_results)
+    print("Total Pages:", total_pages)
     print("Articles Received:", len(articles))
 
-    # Check whether articles are available
+    # Check for empty articles
     if not articles:
-        print("\nNo news articles found for this category.")
+        print("\nNo news articles found for this page.")
         break
 
-    # Display news heading
-    print("\n====================================")
-    print("          LATEST {category.upper()} NEWS - INDIA")
-    print("====================================")
-
-    # Iterate through articles
+    # Display news articles
     for index, article in enumerate(articles, start=1):
 
-        # Extract article information
         title = article.get("title") or "Title not available"
         description = article.get("description") or "Description not available"
-        author = article.get("author") or "Author name not available"
-        published_at = article.get("publishedAt") or "Publication date not mention"
         news_url = article.get("url") or "URL not available"
+        author = article.get("author") or "Author not available"
+        published_at = article.get("publishedAt") or "Date not available"
 
-        #Format publication date
+        # Convert publication date into IST
         if published_at != "Date not available":
-            date_object = datetime.strptime(published_at, "%Y-%m-%dT%H:%M:%SZ")
-            ist = timezone(timedelta(hours=5, minutes=30))
-            date_object = date_object.replace(tzinfo=timezone.utc)
+
+            date_object = datetime.fromisoformat(
+                published_at.replace("Z", "+00:00")
+            )
+
             date_object = date_object.astimezone(ist)
-            formatted_date = date_object.strftime("%d %B %Y, %I:%M %p IST")
+
+            formatted_date = date_object.strftime(
+                "%d %B %Y, %I:%M %p IST"
+            )
+
         else:
             formatted_date = published_at
 
@@ -172,38 +182,46 @@ while True:
         source = article.get("source", {})
         source_name = source.get("name") or "Source not available"
 
-        # Display article
         print(f"\nNEWS {index}")
-        print("------------------------------------")
+        print("--------------------------------------------")
         print(f"Title: {title}")
         print(f"Source: {source_name}")
-        print(f"Description: {description}")
         print(f"Author: {author}")
         print(f"Published At: {formatted_date}")
+        print(f"Description: {description}")
         print(f"URL: {news_url}")
-        print("------------------------------------")
+        print("--------------------------------------------")
 
     # Navigation menu
     print("\n========== PAGE NAVIGATION ==========")
-    print(f"Current Page: {page_number}")
+    print(f"Current Page: {page_number} of {total_pages}")
     print("1. Next Page")
     print("2. Previous Page")
     print("3. Exit")
 
     navigation_choice = input("\nEnter your choice: ").strip()
 
+    # Next page
     if navigation_choice == "1":
-        page_number += 1
 
+        if page_number < total_pages:
+            page_number += 1
+        else:
+            print("You are already on the last page.")
+
+    # Previous page
     elif navigation_choice == "2":
+
         if page_number > 1:
             page_number -= 1
         else:
             print("You are already on the first page.")
 
+    # Exit
     elif navigation_choice == "3":
-        print("Thnak you for using News App!")
+        print("Thank you for using News App!")
         break
 
+    # Invalid choice
     else:
         print("Invalid choice. Please try again.")
