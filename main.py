@@ -1,6 +1,7 @@
 import requests
 import os
 from dotenv import load_dotenv
+from datetime import datetime, timezone, timedelta
 
 # Load environment variables
 load_dotenv()
@@ -120,7 +121,19 @@ for index, article in enumerate(articles, start=1):
     # Extract article information
     title = article.get("title") or "Title not available"
     description = article.get("description") or "Description not available"
+    author = article.get("author") or "Author name not available"
+    published_at = article.get("publishedAt") or "Publication date not mention"
     news_url = article.get("url") or "URL not available"
+
+    #Format publication date
+    if published_at != "Date not available":
+        date_object = datetime.strptime(published_at, "%Y-%m-%dT%H:%M:%SZ")
+        ist = timezone(timedelta(hours=5, minutes=30))
+        date_object = date_object.replace(tzinfo=timezone.utc)
+        date_object = date_object.astimezone(ist)
+        formatted_date = date_object.strftime("%d %B %Y, %I:%M %p IST")
+    else:
+        formatted_date = published_at
 
     # Extract source name
     source = article.get("source", {})
@@ -132,5 +145,7 @@ for index, article in enumerate(articles, start=1):
     print(f"Title: {title}")
     print(f"Source: {source_name}")
     print(f"Description: {description}")
+    print(f"Author: {author}")
+    print(f"Published At: {formatted_date}")
     print(f"URL: {news_url}")
     print("------------------------------------")
